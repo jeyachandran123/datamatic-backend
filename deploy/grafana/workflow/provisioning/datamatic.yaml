@@ -1,0 +1,22 @@
+# Datamatic DM-05A: workflow runs provision the workflow dashboard beside the API's. Files only;
+# the UI cannot change them.
+apiVersion: 1
+providers:
+  - name: datamatic
+    folder: Datamatic
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 3600
+    options:
+      path: /etc/datamatic/dashboards
+      foldersFromFilesStructure: false
+  - name: datamatic-workflow
+    folder: Datamatic
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 3600
+    options:
+      path: /etc/datamatic/workflow-dashboards
+      foldersFromFilesStructure: false

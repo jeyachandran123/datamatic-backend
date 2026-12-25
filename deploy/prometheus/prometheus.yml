@@ -1,0 +1,13 @@
+# Datamatic DM-02: Prometheus scrapes the API's private metrics listener only.
+# The target name resolves only on the run's internal `scrape` network.
+global:
+  scrape_interval: 5s
+  scrape_timeout: 4s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: datamatic-api
+    metrics_path: /metrics
+    scheme: http
+    static_configs:
+      - targets: ["datamatic-api-metrics:9464"]

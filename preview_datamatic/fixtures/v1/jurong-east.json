@@ -1,0 +1,64 @@
+{
+  "outlet_id": "jurong-east",
+  "trading_date": "2027-01-18",
+  "snapshot": { "revision": 1, "published_at": "2027-01-18T23:56:00Z" },
+  "sources": [
+    { "source_id": "pos", "name": "POS daily close", "synced_at": "2027-01-18T23:51:00Z" },
+    { "source_id": "purchasing", "name": "Purchasing and receipts", "synced_at": "2027-01-18T23:42:00Z" },
+    { "source_id": "operations", "name": "Checklists and stock counts", "synced_at": null }
+  ],
+  "records": [
+    {
+      "record_type": "pos_daily_close", "record_id": "TP-0218", "revision": 1, "title": "POS daily close",
+      "business_date": "2027-01-18", "synced_at": "2027-01-18T23:51:00Z",
+      "lines": [
+        { "line": 1, "label": "Gross sales", "amount": "10410.00", "currency": "SGD" },
+        { "line": 2, "label": "Discounts", "amount": "-470.00", "currency": "SGD" },
+        { "line": 3, "label": "Voids", "amount": "-80.00", "currency": "SGD" },
+        { "line": 6, "label": "Transactions", "count": 241 },
+        { "line": 7, "label": "Net sales", "amount": "9860.00", "currency": "SGD" },
+        { "line": 9, "label": "Covers", "count": 268 }
+      ]
+    },
+    {
+      "record_type": "pos_daily_close", "record_id": "TP-0194", "revision": 1, "title": "POS daily close",
+      "business_date": "2026-12-21", "synced_at": "2026-12-21T23:50:00Z",
+      "lines": [ { "line": 7, "label": "Net sales", "amount": "9420.00", "currency": "SGD" } ]
+    },
+    {
+      "record_type": "pos_daily_close", "record_id": "TP-0200", "revision": 1, "title": "POS daily close",
+      "business_date": "2026-12-28", "synced_at": "2026-12-28T23:47:00Z",
+      "lines": [ { "line": 7, "label": "Net sales", "amount": "9980.00", "currency": "SGD" } ]
+    },
+    {
+      "record_type": "pos_daily_close", "record_id": "TP-0212", "revision": 1, "title": "POS daily close",
+      "business_date": "2027-01-11", "synced_at": "2027-01-11T23:48:00Z",
+      "lines": [ { "line": 7, "label": "Net sales", "amount": "9640.00", "currency": "SGD" } ]
+    },
+    {
+      "record_type": "purchase_order", "record_id": "PO-1203", "revision": 1, "title": "Purchase order",
+      "business_date": "2027-01-15", "synced_at": "2027-01-18T23:42:00Z",
+      "lines": [ { "line": 1, "label": "Synthetic item S-21, units ordered", "count": 12 } ]
+    },
+    {
+      "record_type": "goods_receipt", "record_id": "GR-2231", "revision": 1, "title": "Goods receipt",
+      "business_date": "2027-01-18", "synced_at": "2027-01-18T23:42:00Z",
+      "lines": [ { "line": 1, "label": "Synthetic item S-21, units accepted", "count": 9 } ]
+    }
+  ],
+  "pos_close": "TP-0218",
+  "prior_closes": [
+    ["2026-12-21", "TP-0194"],
+    ["2026-12-28", "TP-0200"],
+    ["2027-01-04", null],
+    ["2027-01-11", "TP-0212"]
+  ],
+  "attention": [
+    {
+      "kind": "purchase_order", "item_id": "po-1203", "rank": 1,
+      "owner": { "key": "buyer", "role": "Buyer", "team": "Procurement" },
+      "next_step": "Ask the supplier when the remaining units will arrive",
+      "order": "PO-1203", "ordered_line": 1, "receipt": "GR-2231", "accepted_line": 1
+    }
+  ]
+}

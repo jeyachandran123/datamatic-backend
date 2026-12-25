@@ -1,0 +1,103 @@
+[build-system]
+requires = ["setuptools==84.2.1"]  # pinned build backend; fetched once by `install`
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "datamatic-backend"
+authors = [
+  { name = "Jeyachandran S" }
+]
+version = "1.0.0"
+description = "Datamatic API — backend for an internal food and beverage operations platform"
+requires-python = ">=3.12,<3.13"
+# The supported runtime (app/datamatic) and nothing else. The inherited tree's
+# dependencies stay in requirements.txt as legacy input; the supported image never
+# installs it. DM-02 adds PostgreSQL (SQLAlchemy 2, psycopg 3, Alembic), a Prometheus
+# client and local OpenTelemetry. The standalone process imports none of them.
+# DM-04 adds Authlib (OpenID Connect: PKCE, code exchange, ID token validation, with
+# joserfc and cryptography) and httpx for the server-side calls to the issuer. They
+# are imported only when company sign-in is configured.
+dependencies = [
+  "alembic==1.20.1",
+  "authlib==1.10.0",
+  "fastapi==0.115.5",
+  "httpx==0.28.1",
+  "opentelemetry-api==1.46.2",
+  "opentelemetry-sdk==1.46.2",
+  "prometheus-client==0.27.0",
+  "psycopg[binary]==3.3.10",
+  "pydantic==2.10.3",
+  "pydantic-settings==2.6.1",
+  "sqlalchemy[asyncio]==2.1.10",
+  "uvicorn==0.32.1",
+]
+
+[dependency-groups]
+# Active checks: tests_datamatic, Ruff, Black and mypy over the supported runtime.
+dev = [
+  "black==24.10.0",
+  # DM-03: measures active coverage (scripts/datamatic.py coverage); reports, never gates lower.
+  "coverage==7.18.0",
+  "httpx==0.28.1",
+  "mypy==1.13.0",
+  "pytest==8.3.4",
+  "pytest-asyncio==0.24.0",
+  "pyyaml==6.0.3",
+  "ruff==0.8.3",
+]
+
+[tool.setuptools]
+# Explicit selection: the flat layout holds app/, tests/, scripts/, infra/,
+# data/ and models/ side by side, and only the supported runtime is packaged:
+# app.datamatic alone, so app/*.py (the inherited assembly) stays out of the wheel.
+# preview_datamatic (the DM-03 synthetic preview harness) is never packaged.
+# DM-04: app.datamatic.identity (sign-in, sessions, policy, phone links) ships; no seed data.
+packages = [
+  "app.datamatic",
+  "app.datamatic.db",
+  "app.datamatic.identity",
+  "app.datamatic.onboarding",
+  "app.datamatic.today",
+  "app.datamatic.workflow",
+  "app.datamatic.migrations",
+  "app.datamatic.migrations.versions",
+]
+include-package-data = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = [
+    "--cov=app",
+    "--cov-report=term-missing",
+    "--cov-fail-under=75",
+    "-v",
+    "--tb=short",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "I", "S", "UP"]
+ignore = ["E501", "S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
+"app/prompts/*" = ["E501"]
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = false
+ignore_missing_imports = true
+warn_return_any = false
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/db/migrations/*"]

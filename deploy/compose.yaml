@@ -1,0 +1,225 @@
+# Datamatic DM-02 local data stack: PostgreSQL 18 + pgvector and the API image, with an
+# optional `observability` profile (Prometheus, Grafana).
+#
+# Start it only through `python scripts\datamatic.py stack ...`. That command uses the
+# allowlisted build workspace as the project directory, a unique project name per run,
+# an explicit --env-file outside both copies, fresh loopback ports, fresh volumes and
+# synthetic credentials, and it verifies ownership before every stop, start and removal.
+# Every variable below is required: nothing falls back to an inherited value.
+#
+# Networks: `data`, `scrape` and `query` are internal (no route out). PostgreSQL and the
+# API's metrics listener are never published; the metrics listener binds only the API's
+# address on `scrape`, which only Prometheus shares. The API and Grafana publish one port
+# each, on 127.0.0.1 only. No host networking, no Docker socket, nothing privileged.
+
+x-run-labels: &run-labels
+  com.datamatic.run: ${DATAMATIC_RUN_ID:?DATAMATIC_RUN_ID is required}
+  com.datamatic.phase: DM-02
+
+services:
+  postgres:
+    image: ${DATAMATIC_POSTGRES_IMAGE:?}
+    pull_policy: never
+    restart: "no"
+    labels: *run-labels
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_USER: dm_bootstrap
+      POSTGRES_PASSWORD_FILE: /run/secrets/bootstrap_password
+      POSTGRES_DB: postgres
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=trust
+    secrets: [bootstrap_password]
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "dm_bootstrap", "-d", "postgres", "-h", "127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    stop_grace_period: 10s
+
+  bootstrap:
+    image: ${DATAMATIC_API_IMAGE:?}
+    pull_policy: never
+    restart: "no"
+    profiles: [tools]
+    labels: *run-labels
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    cap_drop: [ALL]
+    command: ["python", "-m", "app.datamatic.db", "bootstrap"]
+    environment:
+      DATAMATIC_DB_HOST: postgres
+      DATAMATIC_TARGET_ID: ${DATAMATIC_TARGET_ID:?}
+      DATAMATIC_BOOTSTRAP_PASSWORD_FILE: /run/secrets/bootstrap_password
+      DATAMATIC_MIGRATOR_PASSWORD_FILE: /run/secrets/migrator_password
+      DATAMATIC_RUNTIME_PASSWORD_FILE: /run/secrets/runtime_password
+    secrets: [bootstrap_password, migrator_password, runtime_password]
+    networks: [data]
+
+  migrate:
+    image: ${DATAMATIC_API_IMAGE:?}
+    pull_policy: never
+    restart: "no"
+    profiles: [tools]
+    labels: *run-labels
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    cap_drop: [ALL]
+    command: ["python", "-m", "app.datamatic.db", "migrate", "upgrade", "head"]
+    environment:
+      DATAMATIC_DB_HOST: postgres
+      DATAMATIC_TARGET_ID: ${DATAMATIC_TARGET_ID:?}
+      DATAMATIC_MIGRATOR_PASSWORD_FILE: /run/secrets/migrator_password
+    secrets: [migrator_password]
+    networks: [data]
+
+  api:
+    image: ${DATAMATIC_API_IMAGE:?}
+    pull_policy: never
+    restart: "no"
+    labels: *run-labels
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    environment:
+      DATAMATIC_MODE: data
+      DATAMATIC_ENV: development
+      DATAMATIC_LOG_LEVEL: INFO
+      DATAMATIC_DB_HOST: postgres
+      DATAMATIC_DB_NAME: datamatic
+      DATAMATIC_DB_USER: datamatic_runtime
+      DATAMATIC_DB_PASSWORD_FILE: /run/secrets/runtime_password
+      DATAMATIC_METRICS_HOST: datamatic-api-metrics
+      DATAMATIC_METRICS_PORT: "9464"
+      DATAMATIC_TRACING: "true"
+    secrets: [runtime_password]
+    ports:
+      - "127.0.0.1:${DATAMATIC_API_PORT:?}:8000"
+    networks:
+      api_edge: {}
+      data: {}
+      scrape:
+        aliases: [datamatic-api-metrics]
+
+  dbtest:
+    image: ${DATAMATIC_TEST_IMAGE:?}
+    pull_policy: never
+    restart: "no"
+    profiles: [tests]
+    labels: *run-labels
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    environment:
+      DATAMATIC_TEST_DATABASE: "1"
+      DATAMATIC_DB_HOST: postgres
+      DATAMATIC_TARGET_ID: ${DATAMATIC_TARGET_ID:?}
+      DATAMATIC_TEST_API_HOST: api
+      DATAMATIC_BOOTSTRAP_PASSWORD_FILE: /run/secrets/bootstrap_password
+      DATAMATIC_MIGRATOR_PASSWORD_FILE: /run/secrets/migrator_password
+      DATAMATIC_RUNTIME_PASSWORD_FILE: /run/secrets/runtime_password
+      # DM-04: synthetic Today records exported by the runner from the DM-03 builder in
+      # the build workspace (the preview harness never enters an image), read-only.
+      DATAMATIC_SEED_TODAY: /seed/today.json
+    secrets: [bootstrap_password, migrator_password, runtime_password]
+    volumes:
+      - type: bind
+        source: ${DATAMATIC_SEED_DIR:?}
+        target: /seed
+        read_only: true
+    networks: [data]
+
+  prometheus:
+    image: ${DATAMATIC_PROMETHEUS_IMAGE:?}
+    pull_policy: never
+    restart: "no"
+    profiles: [observability]
+    labels: *run-labels
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    cap_drop: [ALL]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=1d
+      - --web.listen-address=:9090
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - promdata:/prometheus
+    networks: [scrape, query]
+
+  grafana:
+    image: ${DATAMATIC_GRAFANA_IMAGE:?}
+    pull_policy: never
+    restart: "no"
+    profiles: [observability]
+    labels: *run-labels
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    environment:
+      GF_SECURITY_ADMIN_USER: dm-admin
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_SECURITY_COOKIE_SAMESITE: strict
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_USERS_ALLOW_ORG_CREATE: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_ANALYTICS_FEEDBACK_LINKS_ENABLED: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_PLUGINS_PLUGIN_ADMIN_ENABLED: "false"
+      GF_PLUGINS_PUBLIC_KEY_RETRIEVAL_DISABLED: "true"
+      GF_SNAPSHOTS_EXTERNAL_ENABLED: "false"
+      GF_PUBLIC_DASHBOARDS_ENABLED: "false"
+      GF_UNIFIED_ALERTING_ENABLED: "false"
+      GF_CLOUD_MIGRATION_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/datamatic/dashboards/datamatic-api.json
+      GF_LOG_MODE: console
+    secrets: [grafana_admin_password]
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/datamatic/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${DATAMATIC_GRAFANA_PORT:?}:3000"
+    networks: [query, grafana_edge]
+
+networks:
+  data:
+    internal: true
+    labels: *run-labels
+  scrape:
+    internal: true
+    labels: *run-labels
+  query:
+    internal: true
+    labels: *run-labels
+  api_edge:
+    labels: *run-labels
+  grafana_edge:
+    labels: *run-labels
+
+volumes:
+  pgdata:
+    labels: *run-labels
+  promdata:
+    labels: *run-labels
+  grafanadata:
+    labels: *run-labels
+
+secrets:
+  bootstrap_password:
+    file: ${DATAMATIC_SECRETS_DIR:?}/bootstrap_password
+  migrator_password:
+    file: ${DATAMATIC_SECRETS_DIR:?}/migrator_password
+  runtime_password:
+    file: ${DATAMATIC_SECRETS_DIR:?}/runtime_password
+  grafana_admin_password:
+    file: ${DATAMATIC_SECRETS_DIR:?}/grafana_admin_password

@@ -1,0 +1,26 @@
+{
+  "n8n": "3.7.6",
+  "workflows": [
+    {
+      "file": "datamatic-intake.v1.json",
+      "id": "dmIntakeV1000001",
+      "name": "Datamatic intake v1",
+      "version": 1,
+      "sha256": "4686c7d754538912aac00136a3db531366b0b81a0e386149233e06ebedef4fe4"
+    },
+    {
+      "file": "datamatic-dispatch.v1.json",
+      "id": "dmDispatchV10001",
+      "name": "Datamatic dispatch v1",
+      "version": 1,
+      "sha256": "a924aeec6ddfe7c4c8e71d6b8b97f148790c5d0ae85ab8ffd2e5d47650166498"
+    },
+    {
+      "file": "datamatic-receipts.v1.json",
+      "id": "dmReceiptsV10001",
+      "name": "Datamatic receipts v1",
+      "version": 1,
+      "sha256": "2506f7ebdabdc6658feb7b6f7a054fa271faa6a5c3e2d9c77c6652e2127ddec0"
+    }
+  ]
+}

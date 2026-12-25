@@ -1,0 +1,66 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+venv/
+.venv/
+.coverage
+.env
+*.egg-info/
+dist/
+build/
+
+# Database
+*.db
+*.sqlite3
+
+# Logs
+*.log
+logs/
+
+# ChromaDB data
+chroma_data/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Firebase credentials (NEVER commit)
+firebase-service-account.json
+*-service-account.json
+
+# Real CCTV source footage — kept on disk, never in git.
+# Identifiable workers appear in every frame, and git history is permanent.
+# These files are the only PPE-violation footage in the project: archive them
+# somewhere durable, because ignoring them means this machine is their only copy.
+media/
+
+.env.*
+!.env.example
+test_api.py
+
+# Uploaded documents and images (user data, never in git)
+data/document_uploads/
+data/vision_uploads/
+# Root-anchored: inherited data, datasets and model weights never enter version control.
+# (app/vision_os/adapters/models/ is source code and must stay included.)
+/data/
+/datasets/
+/models/
+*.pem
+*.key
+
+# Local DM-00 rebrand evidence and pre-edit backups (never committed)
+.dm-private/
+
+# DM-01: local build, test and coverage output
+coverage.xml
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.sqlite

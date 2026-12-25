@@ -1,0 +1,92 @@
+# DM-04 overlay: a disposable local OpenID Connect issuer for identity runs only.
+#
+# Added by `python scripts\datamatic.py stack up --identity --web-origin URL`, never on its
+# own. Keycloak (pinned by digest) serves HTTPS only, with a leaf certificate from the
+# run's own CA, and imports one realm the runner generated: a confidential client with an
+# exact callback and PKCE S256, a browser flow with a real second factor (TOTP) and
+# synthetic users. No company directory, no live provider, no outbound federation.
+#
+# Networks: `idp` is internal (the API reaches the issuer's back channel as
+# https://keycloak:8443); `idp_edge` only publishes the issuer on 127.0.0.1 for the browser.
+
+services:
+  keycloak:
+    image: ${DATAMATIC_KEYCLOAK_IMAGE:?}
+    pull_policy: never
+    restart: "no"
+    labels:
+      com.datamatic.run: ${DATAMATIC_RUN_ID:?}
+      com.datamatic.phase: DM-04
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    command:
+      - start-dev
+      - --import-realm
+      - --http-enabled=false
+      - --https-port=8443
+      - --https-certificate-file=/run/secrets/idp_tls_cert
+      - --https-certificate-key-file=/run/secrets/idp_tls_key
+      - --hostname=https://localhost:${DATAMATIC_IDP_PORT:?}
+      - --hostname-backchannel-dynamic=true
+      - --health-enabled=false
+      - --metrics-enabled=false
+    environment:
+      KC_LOG_CONSOLE_COLOR: "false"
+    secrets: [idp_tls_cert, idp_tls_key]
+    volumes:
+      - type: bind
+        source: ${DATAMATIC_SECRETS_DIR:?}/idp_realm.json
+        target: /opt/keycloak/data/import/datamatic-realm.json
+        read_only: true
+    ports:
+      - "127.0.0.1:${DATAMATIC_IDP_PORT:?}:8443"
+    networks:
+      idp:
+        aliases: [keycloak]
+      idp_edge: {}
+    stop_grace_period: 10s
+
+  api:
+    environment:
+      DATAMATIC_IDENTITY: oidc
+      DATAMATIC_DB_POOL_SIZE: "4"
+      DATAMATIC_OIDC_ISSUER: ${DATAMATIC_OIDC_ISSUER:?}
+      DATAMATIC_OIDC_CLIENT_ID: datamatic-web
+      DATAMATIC_OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc_client_secret
+      DATAMATIC_OIDC_AUTHORIZATION_ENDPOINT: ${DATAMATIC_OIDC_ISSUER:?}/protocol/openid-connect/auth
+      DATAMATIC_OIDC_TOKEN_ENDPOINT: https://keycloak:8443/realms/datamatic/protocol/openid-connect/token
+      DATAMATIC_OIDC_JWKS_URI: https://keycloak:8443/realms/datamatic/protocol/openid-connect/certs
+      DATAMATIC_OIDC_CA_FILE: /run/secrets/idp_ca
+      DATAMATIC_OIDC_REDIRECT_URI: ${DATAMATIC_OIDC_REDIRECT_URI:?}
+      DATAMATIC_OIDC_MFA_ACR: mfa
+      DATAMATIC_IDENTITY_KEY_FILE: /run/secrets/identity_key
+      # Production defaults unless the run asked for the journey's short profile.
+      DATAMATIC_SESSION_IDLE_SECONDS: ${DATAMATIC_SESSION_IDLE_SECONDS:-1800}
+      DATAMATIC_SESSION_ROTATE_SECONDS: ${DATAMATIC_SESSION_ROTATE_SECONDS:-900}
+      # DM-05 onboarding runs resolve synthetic credential references through the isolated
+      # test store ("test" is refused in production); every other run has none.
+      DATAMATIC_CREDENTIAL_STORE: ${DATAMATIC_CREDENTIAL_STORE:-none}
+    secrets: [runtime_password, oidc_client_secret, idp_ca, identity_key]
+    networks:
+      idp: {}
+
+networks:
+  idp:
+    internal: true
+    labels:
+      com.datamatic.run: ${DATAMATIC_RUN_ID:?}
+  idp_edge:
+    labels:
+      com.datamatic.run: ${DATAMATIC_RUN_ID:?}
+
+secrets:
+  idp_tls_cert:
+    file: ${DATAMATIC_SECRETS_DIR:?}/idp_tls_cert
+  idp_tls_key:
+    file: ${DATAMATIC_SECRETS_DIR:?}/idp_tls_key
+  idp_ca:
+    file: ${DATAMATIC_SECRETS_DIR:?}/idp_ca
+  oidc_client_secret:
+    file: ${DATAMATIC_SECRETS_DIR:?}/oidc_client_secret
+  identity_key:
+    file: ${DATAMATIC_SECRETS_DIR:?}/identity_key

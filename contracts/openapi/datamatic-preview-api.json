@@ -1,0 +1,1816 @@
+{
+  "components": {
+    "schemas": {
+      "AttentionItem": {
+        "additionalProperties": false,
+        "properties": {
+          "deadline": {
+            "$ref": "#/components/schemas/Deadline"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/QuantityFact"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "item_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+            "title": "Item Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "purchase_order",
+              "checklist",
+              "stock_count"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "next_step": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Next Step",
+            "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/Owner"
+          },
+          "rank": {
+            "minimum": 1.0,
+            "title": "Rank",
+            "type": "integer"
+          },
+          "record": {
+            "$ref": "#/components/schemas/RecordRef"
+          },
+          "subject": {
+            "pattern": "^(metric|exception):[a-z0-9_-]{1,64}$",
+            "title": "Subject",
+            "type": "string"
+          },
+          "summary": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Summary",
+            "type": "string"
+          },
+          "supporting_records": {
+            "items": {
+              "$ref": "#/components/schemas/RecordRef"
+            },
+            "title": "Supporting Records",
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "subject",
+          "rank",
+          "kind",
+          "title",
+          "record",
+          "summary",
+          "owner",
+          "next_step",
+          "deadline",
+          "facts",
+          "supporting_records"
+        ],
+        "title": "AttentionItem",
+        "type": "object"
+      },
+      "Calculation": {
+        "additionalProperties": false,
+        "properties": {
+          "definition": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Definition",
+            "type": "string"
+          },
+          "formula": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula"
+          },
+          "inputs": {
+            "items": {
+              "$ref": "#/components/schemas/CalculationInput"
+            },
+            "title": "Inputs",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "definition",
+              "formula"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "zero_covers",
+                  "zero_base",
+                  "comparison_incomplete",
+                  "currency_mismatch",
+                  "missing_input",
+                  "stale"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/CalculationStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "subject": {
+            "pattern": "^(metric|exception):[a-z0-9_-]{1,64}$",
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "kind",
+          "definition",
+          "formula",
+          "inputs",
+          "steps",
+          "status",
+          "reason"
+        ],
+        "title": "Calculation",
+        "type": "object"
+      },
+      "CalculationInput": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "key": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "money": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/RecordRef"
+          },
+          "trading_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trading Date"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "trading_date",
+          "money",
+          "count",
+          "source"
+        ],
+        "title": "CalculationInput",
+        "type": "object"
+      },
+      "CalculationStep": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "key": {
+            "enum": [
+              "mean",
+              "difference",
+              "result"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "money": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "money",
+          "count",
+          "percent"
+        ],
+        "title": "CalculationStep",
+        "type": "object"
+      },
+      "ChartDay": {
+        "additionalProperties": false,
+        "properties": {
+          "is_current": {
+            "title": "Is Current",
+            "type": "boolean"
+          },
+          "net_sales": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "available",
+              "missing"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "trading_date": {
+            "format": "date",
+            "title": "Trading Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trading_date",
+          "status",
+          "net_sales",
+          "is_current"
+        ],
+        "title": "ChartDay",
+        "type": "object"
+      },
+      "ComparisonFigure": {
+        "additionalProperties": false,
+        "properties": {
+          "change_percent": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Percent"
+          },
+          "days_available": {
+            "minimum": 0.0,
+            "title": "Days Available",
+            "type": "integer"
+          },
+          "days_expected": {
+            "minimum": 1.0,
+            "title": "Days Expected",
+            "type": "integer"
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "zero_covers",
+                  "zero_base",
+                  "comparison_incomplete",
+                  "currency_mismatch",
+                  "missing_input",
+                  "stale"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "pattern": "^(metric|exception):[a-z0-9_-]{1,64}$",
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "status",
+          "change_percent",
+          "difference",
+          "mean",
+          "days_expected",
+          "days_available",
+          "reason"
+        ],
+        "title": "ComparisonFigure",
+        "type": "object"
+      },
+      "CountFigure": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "zero_covers",
+                  "zero_base",
+                  "comparison_incomplete",
+                  "currency_mismatch",
+                  "missing_input",
+                  "stale"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "pattern": "^(metric|exception):[a-z0-9_-]{1,64}$",
+            "title": "Subject",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "subject",
+          "status",
+          "value",
+          "reason"
+        ],
+        "title": "CountFigure",
+        "type": "object"
+      },
+      "Deadline": {
+        "additionalProperties": false,
+        "description": "When something is due, and the record that says so. ``unknown`` has no basis.",
+        "properties": {
+          "basis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecordRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "status": {
+            "enum": [
+              "promised",
+              "due",
+              "overdue",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "due_at",
+          "due_date",
+          "basis"
+        ],
+        "title": "Deadline",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "status": {
+            "const": "error",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "code",
+          "message",
+          "request_id"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "EvidenceResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "calculation": {
+            "$ref": "#/components/schemas/Calculation"
+          },
+          "data_label": {
+            "enum": [
+              "sample",
+              "live"
+            ],
+            "title": "Data Label",
+            "type": "string"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/Gap"
+            },
+            "title": "Gaps",
+            "type": "array"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/SourceRecord"
+            },
+            "title": "Records",
+            "type": "array"
+          },
+          "sample_set": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Set"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotRef"
+          },
+          "subject": {
+            "pattern": "^(metric|exception):[a-z0-9_-]{1,64}$",
+            "title": "Subject",
+            "type": "string"
+          },
+          "subject_label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Subject Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data_label",
+          "sample_set",
+          "scope",
+          "snapshot",
+          "subject",
+          "subject_label",
+          "calculation",
+          "records",
+          "gaps"
+        ],
+        "title": "EvidenceResponse",
+        "type": "object"
+      },
+      "Freshness": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced At"
+          },
+          "stale_after_hours": {
+            "minimum": 1.0,
+            "title": "Stale After Hours",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "fresh",
+              "stale"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "as_of",
+          "last_synced_at",
+          "stale_after_hours"
+        ],
+        "title": "Freshness",
+        "type": "object"
+      },
+      "Gap": {
+        "additionalProperties": false,
+        "description": "Something known to be missing. Shown to people; never filled in.",
+        "properties": {
+          "code": {
+            "enum": [
+              "comparison_day_missing",
+              "source_not_current",
+              "promise_date_unsupported",
+              "figures_stale",
+              "no_trading_recorded"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "pattern": "^(metric|exception):[a-z0-9_-]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "Gap",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "LegacyHealth": {
+        "additionalProperties": false,
+        "description": "The inherited ``/api/v1/admin/health`` shape, kept for existing consumers.",
+        "properties": {
+          "service": {
+            "const": "datamatic-api",
+            "title": "Service",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "service"
+        ],
+        "title": "LegacyHealth",
+        "type": "object"
+      },
+      "LiveStatus": {
+        "additionalProperties": false,
+        "description": "The process is running and serving requests.",
+        "properties": {
+          "service": {
+            "const": "datamatic-api",
+            "title": "Service",
+            "type": "string"
+          },
+          "status": {
+            "const": "live",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service",
+          "status"
+        ],
+        "title": "LiveStatus",
+        "type": "object"
+      },
+      "MoneyFigure": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "zero_covers",
+                  "zero_base",
+                  "comparison_incomplete",
+                  "currency_mismatch",
+                  "missing_input",
+                  "stale"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "pattern": "^(metric|exception):[a-z0-9_-]{1,64}$",
+            "title": "Subject",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "subject",
+          "status",
+          "value",
+          "reason"
+        ],
+        "title": "MoneyFigure",
+        "type": "object"
+      },
+      "MoneyValue": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
+        ],
+        "title": "MoneyValue",
+        "type": "object"
+      },
+      "OutletCoverage": {
+        "additionalProperties": false,
+        "description": "Outlets in the selected scope, and how many have reported (separate from sources).",
+        "properties": {
+          "in_scope": {
+            "minimum": 0.0,
+            "title": "In Scope",
+            "type": "integer"
+          },
+          "reporting": {
+            "minimum": 0.0,
+            "title": "Reporting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reporting",
+          "in_scope"
+        ],
+        "title": "OutletCoverage",
+        "type": "object"
+      },
+      "OutletOption": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "market": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Market",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "outlet_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+            "title": "Outlet Id",
+            "type": "string"
+          },
+          "timezone": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outlet_id",
+          "name",
+          "market",
+          "timezone",
+          "currency"
+        ],
+        "title": "OutletOption",
+        "type": "object"
+      },
+      "OutletsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "data_label": {
+            "enum": [
+              "sample",
+              "live"
+            ],
+            "title": "Data Label",
+            "type": "string"
+          },
+          "default_outlet_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+            "title": "Default Outlet Id",
+            "type": "string"
+          },
+          "outlets": {
+            "items": {
+              "$ref": "#/components/schemas/OutletOption"
+            },
+            "title": "Outlets",
+            "type": "array"
+          },
+          "sample_set": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Set"
+          },
+          "viewer": {
+            "$ref": "#/components/schemas/Viewer"
+          }
+        },
+        "required": [
+          "data_label",
+          "sample_set",
+          "viewer",
+          "outlets",
+          "default_outlet_id"
+        ],
+        "title": "OutletsResponse",
+        "type": "object"
+      },
+      "Owner": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "role": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Role",
+            "type": "string"
+          },
+          "team": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Team",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "role",
+          "team"
+        ],
+        "title": "Owner",
+        "type": "object"
+      },
+      "OwnerOption": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "OwnerOption",
+        "type": "object"
+      },
+      "Performance": {
+        "additionalProperties": false,
+        "properties": {
+          "average_check": {
+            "$ref": "#/components/schemas/MoneyFigure"
+          },
+          "chart": {
+            "items": {
+              "$ref": "#/components/schemas/ChartDay"
+            },
+            "title": "Chart",
+            "type": "array"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/ComparisonFigure"
+          },
+          "covers": {
+            "$ref": "#/components/schemas/CountFigure"
+          },
+          "net_sales": {
+            "$ref": "#/components/schemas/MoneyFigure"
+          }
+        },
+        "required": [
+          "net_sales",
+          "covers",
+          "average_check",
+          "comparison",
+          "chart"
+        ],
+        "title": "Performance",
+        "type": "object"
+      },
+      "QuantityFact": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "enum": [
+              "ordered",
+              "accepted",
+              "outstanding",
+              "expected",
+              "counted",
+              "variance"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "title": "QuantityFact",
+        "type": "object"
+      },
+      "RecordRef": {
+        "additionalProperties": false,
+        "description": "A source record and, when the reference is to one line, that line.",
+        "properties": {
+          "line": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "record_id": {
+            "pattern": "^[A-Z]{2,4}-[0-9]{3,6}$",
+            "title": "Record Id",
+            "type": "string"
+          },
+          "record_type": {
+            "enum": [
+              "pos_daily_close",
+              "purchase_order",
+              "goods_receipt",
+              "supplier_message",
+              "opening_checklist",
+              "stock_count"
+            ],
+            "title": "Record Type",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "record_type",
+          "record_id",
+          "revision"
+        ],
+        "title": "RecordRef",
+        "type": "object"
+      },
+      "Scope": {
+        "additionalProperties": false,
+        "properties": {
+          "business_date": {
+            "format": "date",
+            "title": "Business Date",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "market": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Market",
+            "type": "string"
+          },
+          "outlet_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+            "title": "Outlet Id",
+            "type": "string"
+          },
+          "outlet_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Outlet Name",
+            "type": "string"
+          },
+          "timezone": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Timezone",
+            "type": "string"
+          },
+          "trading_date": {
+            "format": "date",
+            "title": "Trading Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outlet_id",
+          "outlet_name",
+          "market",
+          "timezone",
+          "business_date",
+          "trading_date",
+          "currency"
+        ],
+        "title": "Scope",
+        "type": "object"
+      },
+      "SnapshotRef": {
+        "additionalProperties": false,
+        "description": "An immutable published snapshot. A changed snapshot gets a new ID.",
+        "properties": {
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "snapshot_id": {
+            "pattern": "^snap-[a-z0-9-]{1,80}$",
+            "title": "Snapshot Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_id",
+          "revision",
+          "published_at"
+        ],
+        "title": "SnapshotRef",
+        "type": "object"
+      },
+      "SourceCoverage": {
+        "additionalProperties": false,
+        "description": "Sources this outlet's Today depends on, and how many are current.",
+        "properties": {
+          "current": {
+            "minimum": 0.0,
+            "title": "Current",
+            "type": "integer"
+          },
+          "expected": {
+            "minimum": 0.0,
+            "title": "Expected",
+            "type": "integer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceStatus"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "current",
+          "expected",
+          "sources"
+        ],
+        "title": "SourceCoverage",
+        "type": "object"
+      },
+      "SourceLine": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "highlighted": {
+            "title": "Highlighted",
+            "type": "boolean"
+          },
+          "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "line": {
+            "minimum": 1.0,
+            "title": "Line",
+            "type": "integer"
+          },
+          "money": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "line",
+          "label",
+          "money",
+          "count",
+          "text",
+          "highlighted"
+        ],
+        "title": "SourceLine",
+        "type": "object"
+      },
+      "SourceRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "business_date": {
+            "format": "date",
+            "title": "Business Date",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "outlet_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+            "title": "Outlet Id",
+            "type": "string"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/RecordRef"
+          },
+          "synced_at": {
+            "format": "date-time",
+            "title": "Synced At",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "outlet_id",
+          "business_date",
+          "synced_at",
+          "lines"
+        ],
+        "title": "SourceRecord",
+        "type": "object"
+      },
+      "SourceStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "source_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "current",
+              "stale",
+              "missing"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "synced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synced At"
+          }
+        },
+        "required": [
+          "source_id",
+          "name",
+          "status",
+          "synced_at"
+        ],
+        "title": "SourceStatus",
+        "type": "object"
+      },
+      "TodayResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "attention": {
+            "items": {
+              "$ref": "#/components/schemas/AttentionItem"
+            },
+            "title": "Attention",
+            "type": "array"
+          },
+          "data_label": {
+            "enum": [
+              "sample",
+              "live"
+            ],
+            "title": "Data Label",
+            "type": "string"
+          },
+          "freshness": {
+            "$ref": "#/components/schemas/Freshness"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/Gap"
+            },
+            "title": "Gaps",
+            "type": "array"
+          },
+          "outlet_coverage": {
+            "$ref": "#/components/schemas/OutletCoverage"
+          },
+          "owners": {
+            "items": {
+              "$ref": "#/components/schemas/OwnerOption"
+            },
+            "title": "Owners",
+            "type": "array"
+          },
+          "performance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Performance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sample_set": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Set"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          },
+          "snapshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_coverage": {
+            "$ref": "#/components/schemas/SourceCoverage"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "partial",
+              "stale",
+              "empty"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data_label",
+          "sample_set",
+          "status",
+          "scope",
+          "snapshot",
+          "freshness",
+          "source_coverage",
+          "outlet_coverage",
+          "performance",
+          "attention",
+          "owners",
+          "gaps"
+        ],
+        "title": "TodayResponse",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "Viewer": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "role": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "display_name",
+          "role"
+        ],
+        "title": "Viewer",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Isolated DM-03 preview harness. Synthetic sample data only, frozen at Tuesday 19 January 2027, 08:00 Asia/Singapore. Never shipped.",
+    "title": "Datamatic API · preview harness",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/admin/health": {
+      "get": {
+        "operationId": "getLegacyHealth",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyHealth"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Inherited liveness path, same meaning as /health/live",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/api/v1/preview/outlets": {
+      "get": {
+        "operationId": "getPreviewOutlets",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutletsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Outlets in the preview's fixed synthetic scope",
+        "tags": [
+          "Preview (synthetic)"
+        ]
+      }
+    },
+    "/api/v1/preview/today": {
+      "get": {
+        "operationId": "getPreviewToday",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "outlet_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+              "title": "Outlet Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The outlet is not in the viewer's scope."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Today is temporarily unavailable."
+          }
+        },
+        "summary": "Today for one outlet (synthetic sample)",
+        "tags": [
+          "Preview (synthetic)"
+        ]
+      }
+    },
+    "/api/v1/preview/today/evidence": {
+      "get": {
+        "operationId": "getPreviewEvidence",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "outlet_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+              "title": "Outlet Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "trading_date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Trading Date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "pattern": "^snap-[a-z0-9-]{1,80}$",
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subject",
+            "required": true,
+            "schema": {
+              "pattern": "^(metric|exception):[a-z0-9_-]{1,64}$",
+              "title": "Subject",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The outlet is not in the viewer's scope."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No such figure in this snapshot."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The snapshot, outlet or date does not match."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Today is temporarily unavailable."
+          }
+        },
+        "summary": "Calculation and source records behind one figure or exception",
+        "tags": [
+          "Preview (synthetic)"
+        ]
+      }
+    },
+    "/health/live": {
+      "get": {
+        "operationId": "getLiveStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Liveness of the Datamatic API process",
+        "tags": [
+          "Health"
+        ]
+      }
+    }
+  }
+}

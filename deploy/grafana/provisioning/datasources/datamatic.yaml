@@ -1,0 +1,13 @@
+# Datamatic DM-02: the run's own Prometheus, on the internal `query` network.
+apiVersion: 1
+datasources:
+  - name: Prometheus (Datamatic)
+    uid: datamatic-prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 5s
+      httpMethod: POST

@@ -1,0 +1,26 @@
+# Datamatic backend build context (DM-02): an allowlist. The context is the allowlisted
+# build workspace, never this copy, and this file still admits only what the Dockerfile
+# copies. Docker matches every pattern from the context root; later lines win.
+*
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!app/__init__.py
+!app/datamatic
+!tests_datamatic
+# Never, even inside the directories above:
+**/__pycache__
+**/*.py[cod]
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+**/*.log
+**/*-service-account.json
+**/.coverage
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache

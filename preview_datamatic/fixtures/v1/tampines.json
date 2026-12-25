@@ -1,0 +1,128 @@
+{
+  "outlet_id": "tampines",
+  "trading_date": "2027-01-18",
+  "snapshot": { "revision": 1, "published_at": "2027-01-18T23:55:00Z" },
+  "sources": [
+    { "source_id": "pos", "name": "POS daily close", "synced_at": "2027-01-18T23:54:00Z" },
+    { "source_id": "purchasing", "name": "Purchasing and receipts", "synced_at": "2027-01-18T23:40:00Z" },
+    { "source_id": "operations", "name": "Checklists and stock counts", "synced_at": "2027-01-18T23:50:00Z" }
+  ],
+  "records": [
+    {
+      "record_type": "pos_daily_close", "record_id": "TP-0118", "revision": 1, "title": "POS daily close",
+      "business_date": "2027-01-18", "synced_at": "2027-01-18T23:54:00Z",
+      "lines": [
+        { "line": 1, "label": "Gross sales", "amount": "13230.00", "currency": "SGD" },
+        { "line": 2, "label": "Discounts", "amount": "-620.00", "currency": "SGD" },
+        { "line": 3, "label": "Voids", "amount": "-130.00", "currency": "SGD" },
+        { "line": 4, "label": "Service charge (not in net sales)", "amount": "1248.00", "currency": "SGD" },
+        { "line": 5, "label": "Tips (not in net sales)", "amount": "96.00", "currency": "SGD" },
+        { "line": 6, "label": "Transactions", "count": 287 },
+        { "line": 7, "label": "Net sales", "amount": "12480.00", "currency": "SGD" },
+        { "line": 8, "label": "Trading day closed at", "text": "23:41 SGT" },
+        { "line": 9, "label": "Covers", "count": 312 }
+      ]
+    },
+    {
+      "record_type": "pos_daily_close", "record_id": "TP-0094", "revision": 1, "title": "POS daily close",
+      "business_date": "2026-12-21", "synced_at": "2026-12-21T23:52:00Z",
+      "lines": [
+        { "line": 7, "label": "Net sales", "amount": "11400.00", "currency": "SGD" },
+        { "line": 9, "label": "Covers", "count": 285 }
+      ]
+    },
+    {
+      "record_type": "pos_daily_close", "record_id": "TP-0100", "revision": 1, "title": "POS daily close",
+      "business_date": "2026-12-28", "synced_at": "2026-12-28T23:49:00Z",
+      "lines": [
+        { "line": 7, "label": "Net sales", "amount": "12300.00", "currency": "SGD" },
+        { "line": 9, "label": "Covers", "count": 305 }
+      ]
+    },
+    {
+      "record_type": "pos_daily_close", "record_id": "TP-0106", "revision": 1, "title": "POS daily close",
+      "business_date": "2027-01-04", "synced_at": "2027-01-04T23:53:00Z",
+      "lines": [
+        { "line": 7, "label": "Net sales", "amount": "11700.00", "currency": "SGD" },
+        { "line": 9, "label": "Covers", "count": 296 }
+      ]
+    },
+    {
+      "record_type": "pos_daily_close", "record_id": "TP-0112", "revision": 1, "title": "POS daily close",
+      "business_date": "2027-01-11", "synced_at": "2027-01-11T23:50:00Z",
+      "lines": [
+        { "line": 7, "label": "Net sales", "amount": "12600.00", "currency": "SGD" },
+        { "line": 9, "label": "Covers", "count": 318 }
+      ]
+    },
+    {
+      "record_type": "purchase_order", "record_id": "PO-1182", "revision": 1, "title": "Purchase order",
+      "business_date": "2027-01-14", "synced_at": "2027-01-18T23:40:00Z",
+      "lines": [
+        { "line": 1, "label": "Synthetic item S-07, units ordered", "count": 10 },
+        { "line": 2, "label": "Requested delivery", "text": "Mon, 18 Jan 2027" }
+      ]
+    },
+    {
+      "record_type": "goods_receipt", "record_id": "GR-2207", "revision": 1, "title": "Goods receipt",
+      "business_date": "2027-01-18", "synced_at": "2027-01-18T23:40:00Z",
+      "lines": [
+        { "line": 1, "label": "Synthetic item S-07, units accepted", "count": 8 },
+        { "line": 2, "label": "Received against", "text": "PO-1182" }
+      ]
+    },
+    {
+      "record_type": "supplier_message", "record_id": "MSG-3041", "revision": 1, "title": "Supplier message",
+      "business_date": "2027-01-18", "synced_at": "2027-01-18T23:30:00Z",
+      "lines": [
+        { "line": 1, "label": "Message", "text": "Synthetic supplier: the remaining 2 units of S-07 will arrive on Thursday 21 January." }
+      ]
+    },
+    {
+      "record_type": "opening_checklist", "record_id": "CHK-014", "revision": 1, "title": "Opening checklist",
+      "business_date": "2027-01-19", "synced_at": "2027-01-18T23:50:00Z",
+      "lines": [
+        { "line": 1, "label": "Front-of-house lights and music", "text": "Done" },
+        { "line": 2, "label": "Hand-wash stations stocked", "text": "Done" },
+        { "line": 3, "label": "Chiller temperatures recorded", "text": "Not done" },
+        { "line": 4, "label": "Opening float counted", "text": "Done" }
+      ]
+    },
+    {
+      "record_type": "stock_count", "record_id": "STK-042", "revision": 1, "title": "Stock count",
+      "business_date": "2027-01-19", "synced_at": "2027-01-18T23:50:00Z",
+      "lines": [
+        { "line": 1, "label": "Synthetic item S-12, quantity on record", "count": 14 },
+        { "line": 2, "label": "Synthetic item S-12, quantity counted", "count": 12 }
+      ]
+    }
+  ],
+  "pos_close": "TP-0118",
+  "prior_closes": [
+    ["2026-12-21", "TP-0094"],
+    ["2026-12-28", "TP-0100"],
+    ["2027-01-04", "TP-0106"],
+    ["2027-01-11", "TP-0112"]
+  ],
+  "attention": [
+    {
+      "kind": "purchase_order", "item_id": "po-1182", "rank": 1,
+      "owner": { "key": "buyer", "role": "Buyer", "team": "Procurement" },
+      "next_step": "Confirm the remaining delivery with the supplier",
+      "order": "PO-1182", "ordered_line": 1, "receipt": "GR-2207", "accepted_line": 1,
+      "message": "MSG-3041", "message_line": 1, "promised_date": "2027-01-21"
+    },
+    {
+      "kind": "checklist", "item_id": "chk-014", "rank": 2,
+      "owner": { "key": "shift-lead", "role": "Shift lead", "team": "Operations" },
+      "next_step": "Finish the open item and sign off the checklist",
+      "checklist": "CHK-014", "due_at": "2027-01-18T23:30:00Z", "incomplete_lines": [3]
+    },
+    {
+      "kind": "stock_count", "item_id": "stk-042", "rank": 3,
+      "owner": { "key": "stock-lead", "role": "Stock lead", "team": "Inventory" },
+      "next_step": "Recount the item and record what was found",
+      "count": "STK-042", "expected_line": 1, "counted_line": 2, "due_at": "2027-01-19T02:00:00Z"
+    }
+  ]
+}

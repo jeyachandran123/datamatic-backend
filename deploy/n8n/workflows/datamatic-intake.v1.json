@@ -1,0 +1,212 @@
+{
+  "id": "dmIntakeV1000001",
+  "name": "Datamatic intake v1",
+  "description": "Carries one sealed provider update from the gateway to the workflow service and passes the answer back.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "intake-1",
+      "name": "Receive",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "5b1f0a10-5a00-4a10-8a10-000000000001",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "datamatic-intake-v1",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "dmHookIntake0001",
+          "name": "Datamatic intake hook"
+        }
+      }
+    },
+    {
+      "id": "intake-2",
+      "name": "Supported carrier?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "intake-2a",
+              "leftValue": "={{ $json.body?.v === 1 && ['event.intake'].includes($json.body?.purpose) && typeof $json.body?.envelope === 'string' && $json.body.envelope.length > 0 && $json.body.envelope.length <= 8192 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "intake-3",
+      "name": "Workflow service",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        -100
+      ],
+      "onError": "continueErrorOutput",
+      "retryOnFail": false,
+      "parameters": {
+        "method": "POST",
+        "url": "http://workflow-service:8090/internal/v1/events",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ v: $json.body.v, purpose: $json.body.purpose, envelope: $json.body.envelope }) }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 13000
+        }
+      }
+    },
+    {
+      "id": "intake-4",
+      "name": "Pass the answer back",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        -180
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode }}"
+        }
+      }
+    },
+    {
+      "id": "intake-5",
+      "name": "Service unavailable",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        -20
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"status\":\"error\",\"code\":\"service_unavailable\"}",
+        "options": {
+          "responseCode": 503
+        }
+      }
+    },
+    {
+      "id": "intake-6",
+      "name": "Refuse",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        120
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"status\":\"refused\",\"code\":\"unsupported\"}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Receive": {
+      "main": [
+        [
+          {
+            "node": "Supported carrier?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supported carrier?": {
+      "main": [
+        [
+          {
+            "node": "Workflow service",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Refuse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow service": {
+      "main": [
+        [
+          {
+            "node": "Pass the answer back",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service unavailable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveExecutionProgress": false,
+    "saveManualExecutions": false,
+    "executionTimeout": 25,
+    "timezone": "UTC",
+    "callerPolicy": "none"
+  }
+}

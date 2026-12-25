@@ -1,0 +1,16 @@
+{
+  "sample_set": "dm03-synthetic-v1",
+  "description": "DM-03 synthetic preview set. Invented outlets, records and amounts; no business data.",
+  "frozen_at": "2027-01-19T00:00:00Z",
+  "viewer": { "display_name": "Sample manager", "role": "Outlet manager" },
+  "listed_outlets": [
+    { "outlet_id": "tampines", "name": "Tampines", "market": "Singapore", "timezone": "Asia/Singapore", "currency": "SGD" },
+    { "outlet_id": "jurong-east", "name": "Jurong East", "market": "Singapore", "timezone": "Asia/Singapore", "currency": "SGD" },
+    { "outlet_id": "woodlands", "name": "Woodlands", "market": "Singapore", "timezone": "Asia/Singapore", "currency": "SGD" }
+  ],
+  "granted_outlets": ["tampines", "jurong-east"],
+  "default_outlet_id": "tampines",
+  "notes": {
+    "woodlands": "Listed but not granted: the fixture for access removed after the outlet list was loaded."
+  }
+}

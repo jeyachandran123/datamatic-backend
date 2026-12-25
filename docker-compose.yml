@@ -1,0 +1,366 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Datamatic — local development stack
+#
+# Every name here is Datamatic's own: compose project, containers, network,
+# volumes and image. Host ports are offset from the usual defaults so this
+# stack never collides with, or connects to, another product's local services.
+# Nothing in DM-00 starts it; it needs freshly provisioned Datamatic resources.
+#
+# Quick start (once Datamatic resources are approved):
+#   cp .env.example .env.datamatic     # fill in Datamatic-only values
+#   docker compose --env-file .env.datamatic up -d postgres redis chromadb
+#
+# Always pass --env-file .env.datamatic. Compose otherwise interpolates from a
+# project .env, which in this copy is inherited. Interpolated names are
+# DATAMATIC_* only, and DATAMATIC_DB_PASSWORD is required, so an invocation
+# without the Datamatic file fails instead of borrowing another product's values.
+#
+# Never run `docker compose down` on a stack holding data you need — it removes
+# containers; with -v it also deletes volumes. Use stop / restart / up -d.
+#
+# Host access:
+#   API docs    → http://localhost:8100/docs      (APP_DEBUG=true only)
+#   Health      → http://localhost:8100/api/v1/admin/health
+#   Metrics     → http://localhost:8100/api/v1/admin/metrics
+#   PostgreSQL  → localhost:5433    Redis → localhost:6380    ChromaDB → http://localhost:8002
+#   Grafana     → http://localhost:3002    Prometheus → http://localhost:9091
+#   Jaeger UI   → http://localhost:16687   OTLP gRPC → localhost:4327
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: datamatic
+
+services:
+
+  # ── Datamatic API ────────────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: datamatic-backend:latest
+    # Explicit command: api and worker share one image tag, so whichever build
+    # target gets tagged last would otherwise decide what this container runs.
+    command: ["uvicorn", "app.datamatic.factory:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--loop", "asyncio", "--no-access-log"]
+    container_name: datamatic-api
+    restart: unless-stopped
+    ports:
+      - "8100:8000"
+    env_file: .env.datamatic
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DATAMATIC_DB_NAME:-datamatic_dev}
+      DB_USER: ${DATAMATIC_DB_USER:-postgres}
+      DB_PASSWORD: ${DATAMATIC_DB_PASSWORD:?Set DATAMATIC_DB_PASSWORD in .env.datamatic and run docker compose --env-file .env.datamatic}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      CHROMA_HOST: chromadb
+      CHROMA_PORT: 8000
+      # Datamatic's own Ollama service (datamatic-ollama), never the host's shared one
+      DATAMATIC_OLLAMA_HOST: http://ollama:11434
+      # The document VLM reads its own base URL (see config.ollama_base_url,
+      # kept separate so vision can run on a GPU box). It was never overridden
+      # here, so inside the container it fell back to localhost:11434 — where
+      # nothing listens — and every extraction failed with a connect error
+      # while the chat models on OLLAMA_HOST worked fine.
+      DATAMATIC_OLLAMA_BASE_URL: http://ollama:11434
+      APP_ENV: development
+      APP_DEBUG: "true"
+    volumes:
+      - ./app:/app/app:ro              # live reload in dev
+      - ./data:/app/data               # vision + document uploads (writable, persistent)
+      # Firebase Admin: no credential is mounted. Provider sign-in stays unavailable until
+      # Datamatic's own service account exists; then mount it read-only and set
+      # FIREBASE_SERVICE_ACCOUNT_PATH to the in-container path.
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      chromadb:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/admin/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - datamatic_net
+
+  # ── Index Worker ─────────────────────────────────────────────────────────────
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: worker
+    image: datamatic-backend:latest
+    # Explicit command: both services share one image tag, so whichever build
+    # target gets tagged last would otherwise decide what this container runs.
+    command: ["python", "-m", "app.workers.index_worker"]
+    # The worker serves no HTTP — disable the inherited API healthcheck
+    healthcheck:
+      disable: true
+    container_name: datamatic-worker
+    restart: unless-stopped
+    env_file: .env.datamatic
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DATAMATIC_DB_NAME:-datamatic_dev}
+      DB_USER: ${DATAMATIC_DB_USER:-postgres}
+      DB_PASSWORD: ${DATAMATIC_DB_PASSWORD:?Set DATAMATIC_DB_PASSWORD in .env.datamatic and run docker compose --env-file .env.datamatic}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      CHROMA_HOST: chromadb
+      CHROMA_PORT: 8000
+      # Datamatic's own Ollama service (datamatic-ollama), never the host's shared one
+      DATAMATIC_OLLAMA_HOST: http://ollama:11434
+      # The document VLM reads its own base URL (see config.ollama_base_url,
+      # kept separate so vision can run on a GPU box). It was never overridden
+      # here, so inside the container it fell back to localhost:11434 — where
+      # nothing listens — and every extraction failed with a connect error
+      # while the chat models on OLLAMA_HOST worked fine.
+      DATAMATIC_OLLAMA_BASE_URL: http://ollama:11434
+    volumes:
+      - ./app:/app/app:ro                    # live reload in dev
+      - ./data:/app/data                     # shared upload storage with api
+      # No host home-directory mount: mount only repositories approved for Datamatic.
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      chromadb:
+        condition: service_started
+    networks:
+      - datamatic_net
+
+  # ── Document Processing Worker (DIP Phase 2+) ────────────────────────────────
+  document_worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: worker
+    image: datamatic-backend:latest
+    # Explicit command: all three services share one image tag, so whichever
+    # build target gets tagged last would otherwise decide what this runs.
+    command: ["python", "-m", "app.workers.document_worker"]
+    # The worker serves no HTTP — disable the inherited API healthcheck
+    healthcheck:
+      disable: true
+    container_name: datamatic-document-worker
+    restart: unless-stopped
+    env_file: .env.datamatic
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DATAMATIC_DB_NAME:-datamatic_dev}
+      DB_USER: ${DATAMATIC_DB_USER:-postgres}
+      DB_PASSWORD: ${DATAMATIC_DB_PASSWORD:?Set DATAMATIC_DB_PASSWORD in .env.datamatic and run docker compose --env-file .env.datamatic}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      CHROMA_HOST: chromadb
+      CHROMA_PORT: 8000
+      DATAMATIC_OLLAMA_HOST: http://ollama:11434
+      # The document VLM reads its own base URL; without this it falls
+      # back to localhost inside the container, where nothing listens.
+      DATAMATIC_OLLAMA_BASE_URL: http://ollama:11434
+    volumes:
+      - ./app:/app/app:ro       # live reload in dev
+      - ./data:/app/data        # shared blob storage fallback root with api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - datamatic_net
+
+  # ── Embedding Worker (Semantic Intelligence Layer, Phase 3) ──────────────────
+  embedding_worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: worker
+    image: datamatic-backend:latest
+    command: ["python", "-m", "app.workers.embedding_worker"]
+    healthcheck:
+      disable: true
+    container_name: datamatic-embedding-worker
+    restart: unless-stopped
+    env_file: .env.datamatic
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DATAMATIC_DB_NAME:-datamatic_dev}
+      DB_USER: ${DATAMATIC_DB_USER:-postgres}
+      DB_PASSWORD: ${DATAMATIC_DB_PASSWORD:?Set DATAMATIC_DB_PASSWORD in .env.datamatic and run docker compose --env-file .env.datamatic}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      CHROMA_HOST: chromadb
+      CHROMA_PORT: 8000
+      DATAMATIC_OLLAMA_HOST: http://ollama:11434
+      # The document VLM reads its own base URL; without this it falls
+      # back to localhost inside the container, where nothing listens.
+      DATAMATIC_OLLAMA_BASE_URL: http://ollama:11434
+    volumes:
+      - ./app:/app/app:ro       # live reload in dev
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      chromadb:
+        condition: service_started
+    networks:
+      - datamatic_net
+
+  # ── PostgreSQL ──────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: datamatic-postgres
+    restart: unless-stopped
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: ${DATAMATIC_DB_NAME:-datamatic_dev}
+      POSTGRES_USER: ${DATAMATIC_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DATAMATIC_DB_PASSWORD:?Set DATAMATIC_DB_PASSWORD in .env.datamatic and run docker compose --env-file .env.datamatic}
+      POSTGRES_INITDB_ARGS: "-E UTF8"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATAMATIC_DB_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - datamatic_net
+
+  # ── Redis ────────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: datamatic-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - datamatic_net
+
+  # ── ChromaDB ────────────────────────────────────────────────────────────────
+  chromadb:
+    image: chromadb/chroma:0.5.20
+    container_name: datamatic-chromadb
+    restart: unless-stopped
+    ports:
+      - "8002:8000"
+    environment:
+      IS_PERSISTENT: "TRUE"
+      ANONYMIZED_TELEMETRY: "FALSE"
+      CHROMA_SERVER_HTTP_PORT: 8000
+    volumes:
+      - chroma_data:/chroma/chroma
+    networks:
+      - datamatic_net
+
+  # ── Ollama (local AI models) ─────────────────────────────────────────────────
+  ollama:
+    image: ollama/ollama:latest
+    container_name: datamatic-ollama
+    restart: unless-stopped
+    ports:
+      - "11435:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    # Uncomment for NVIDIA GPU support:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+    networks:
+      - datamatic_net
+
+  # ── Prometheus ───────────────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.55.0
+    container_name: datamatic-prometheus
+    restart: unless-stopped
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+    networks:
+      - datamatic_net
+
+  # ── Grafana ──────────────────────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: datamatic-grafana
+    restart: unless-stopped
+    ports:
+      - "3002:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+    depends_on:
+      - prometheus
+    networks:
+      - datamatic_net
+
+  # ── Jaeger (distributed tracing) ─────────────────────────────────────────────
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: datamatic-jaeger
+    restart: unless-stopped
+    ports:
+      - "16687:16686"   # Jaeger UI
+      - "4327:4317"     # OTLP gRPC
+      - "4328:4318"     # OTLP HTTP
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    networks:
+      - datamatic_net
+
+
+volumes:
+  postgres_data:
+    name: datamatic_postgres_data
+  redis_data:
+    name: datamatic_redis_data
+  chroma_data:
+    name: datamatic_chroma_data
+  ollama_models:
+    name: datamatic_ollama_models
+  prometheus_data:
+    name: datamatic_prometheus_data
+  grafana_data:
+    name: datamatic_grafana_data
+
+networks:
+  datamatic_net:
+    driver: bridge

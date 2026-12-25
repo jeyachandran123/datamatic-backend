@@ -1,0 +1,43 @@
+# Datamatic DM-05A: when the workflow runtime needs a person. Local thresholds for a synthetic
+# run, not service levels. No label or text names an account, a job, an employee or a message.
+groups:
+  - name: datamatic-workflow
+    interval: 5s
+    rules:
+      - alert: WorkflowEngineDown
+        expr: datamatic_workflow_component_up{component="engine"} == 0
+        for: 10s
+        labels: { severity: critical }
+        annotations:
+          summary: The workflow engine does not answer. Jobs wait and use up no attempts.
+      - alert: WorkflowRoundTripFailing
+        expr: datamatic_workflow_component_up{component="round_trip"} == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: A signed question no longer makes the trip through the Dispatch workflow.
+      - alert: WorkflowWorkerSilent
+        expr: >-
+          up{job="datamatic-workflow", instance="workflow-worker-metrics:9467"} == 0
+          or datamatic_workflow_ledger_age_seconds > 45
+        for: 10s
+        labels: { severity: critical }
+        annotations:
+          summary: The outbox worker is down or cannot read the ledger. Nothing is being sent.
+      - alert: WorkflowBacklogOld
+        expr: datamatic_workflow_oldest_waiting_seconds > 60
+        for: 5s
+        labels: { severity: warning }
+        annotations:
+          summary: The oldest waiting job is over a minute old.
+      - alert: WorkflowDeadLetters
+        expr: datamatic_workflow_jobs{state="dead"} > 0
+        labels: { severity: warning }
+        annotations:
+          summary: Jobs used up their attempts and wait for a person in Workflow health.
+      - alert: WorkflowOutcomeUnknown
+        expr: datamatic_workflow_jobs{state="unknown"} > 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: It is not known whether a message was taken. It is never sent again by itself.
