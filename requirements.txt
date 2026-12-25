@@ -1,0 +1,88 @@
+# ── Core ──────────────────────────────────────────────────────────────────────
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+python-multipart==0.0.12
+
+# ── Database ───────────────────────────────────────────────────────────────────
+sqlalchemy[asyncio]==2.0.36
+alembic==1.14.0
+asyncpg==0.30.0            # PostgreSQL async driver
+
+# ── Cache ─────────────────────────────────────────────────────────────────────
+redis[hiredis]==5.2.1
+
+# ── Vector Database ────────────────────────────────────────────────────────────
+chromadb==0.5.20
+
+# ── Auth & Security ────────────────────────────────────────────────────────────
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+pydantic-settings==2.6.1
+pydantic[email]==2.10.3
+firebase-admin==6.5.0      # Firebase Admin SDK for token verification
+
+
+# ── AI / Models ───────────────────────────────────────────────────────────────
+langgraph==0.2.53
+langchain-core==0.3.25
+langchain-community==0.3.11
+
+# ── Code Parsing ──────────────────────────────────────────────────────────────
+tree-sitter==0.23.2
+tree-sitter-python==0.23.4
+tree-sitter-javascript==0.23.1
+tree-sitter-typescript==0.23.2
+tree-sitter-java==0.23.4
+tree-sitter-c-sharp==0.23.1
+tree-sitter-go==0.23.4
+gitpython==3.1.43
+
+# ── Rate Limiting ──────────────────────────────────────────────────────────────
+slowapi==0.1.9
+
+# ── Observability ─────────────────────────────────────────────────────────────
+prometheus-client==0.21.1
+opentelemetry-api==1.29.0
+opentelemetry-sdk==1.29.0
+opentelemetry-instrumentation-fastapi==0.50b0
+opentelemetry-exporter-otlp==1.29.0
+loguru==0.7.3
+
+# ── Document Extraction ───────────────────────────────────────────────────────
+pypdf==5.1.0               # PDF text extraction
+pypdfium2==5.13.0          # PDF page rendering - a scanned PDF has no text to extract
+python-docx==1.1.2         # Word (.docx) text extraction
+openpyxl==3.1.5            # Excel (.xlsx) parsing — DIP Phase 2
+python-pptx==1.0.2         # PowerPoint (.pptx) parsing — DIP Phase 2
+langdetect==1.0.9          # Language detection — DIP Phase 2
+Pillow==12.3.0             # Page stitching for single-image VLM providers
+
+# ── Content Generation (DIP Phase 5) ─────────────────────────────────────────
+reportlab==4.2.5           # PDF building — Generation Platform
+pandas==2.2.3              # CSV building — Generation Platform
+
+# ── Cloud Storage ─────────────────────────────────────────────────────────────
+boto3==1.35.90             # AWS S3 attachment storage
+
+# ── Utilities ─────────────────────────────────────────────────────────────────
+python-dotenv==1.0.1
+PyYAML==6.0.3              # SKILL.md frontmatter (was already a transitive dependency)
+orjson==3.10.12
+tenacity==9.0.0
+aiofiles==24.1.0           # async file I/O for vision uploads
+
+# ── Testing ───────────────────────────────────────────────────────────────────
+pytest==8.3.4
+pytest-asyncio==0.24.0
+pytest-cov==6.0.0
+httpx==0.28.1
+fakeredis==2.26.1
+
+# ── Code Quality ──────────────────────────────────────────────────────────────
+black==24.10.0
+ruff==0.8.3
+mypy==1.13.0
+bandit==1.8.0
+
+# ── OpenAI ───────────────────────────────────────────────────────────────────
+openai>=1.0.0
